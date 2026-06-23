@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>🎲 Dice Rush</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: radial-gradient(circle at top, #1a1a2e, #16213e);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    overflow: hidden;
+  }
+  .container {
+    text-align: center;
+    padding: 20px;
+  }
+  .dice-area {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 30px 0;
+  }
+  .dice {
+    width: 120px;
+    height: 120px;
+    background: white;
+    border-radius: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 60px;
+    font-weight: bold;
+    color: #1a1a2e;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    transition: transform 0.1s;
+  }
+  .rolling {
+    animation: shake 0.5s infinite;
+  }
+  @keyframes shake {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(15deg); }
+    50% { transform: rotate(-15deg); }
+    75% { transform: rotate(10deg); }
+    100% { transform: rotate(0deg); }
+  }
+  .info {
+    font-size: 20px;
+    margin: 10px 0;
+    background: rgba(255,255,255,0.1);
+    padding: 15px;
+    border-radius: 15px;
+  }
+  .btn {
+    background: linear-gradient(45deg, #f39c12, #e67e22);
+    border: none;
+    padding: 15px 40px;
+    font-size: 22px;
+    font-weight: bold;
+    color: white;
+    border-radius: 50px;
+    cursor: pointer;
+    box-shadow: 0 5px 20px rgba(243,156,18,0.5);
+    transition: 0.3s;
+  }
+  .btn:active { transform: scale(0.95); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🎲 DICE RUSH</h1>
+  <div class="info" id="betInfo">...</div>
+  <div class="dice-area">
+    <div class="dice" id="dice1">⚀</div>
+    <div class="dice" id="dice2">⚀</div>
+  </div>
+  <div class="info" id="result" style="display:none;"></div>
+  <button class="btn" id="rollBtn" onclick="rollDice()">🎲 پرتاب تاس</button>
+</div>
+
+<script>
+  const urlParams = new URLSearchParams(window.location.search);
+  const bet = parseInt(urlParams.get('bet')) || 50;
+  const uid = urlParams.get('uid') || '0';
+  const gameId = urlParams.get('gid') || '0';
+
+  document.getElementById('betInfo').textContent = `💰 شرط شما: ${bet} امتیاز`;
+  
+  let rolled = false;
+  function rollDice() {
+    if (rolled) return;
+    rolled = true;
+    const dice1El = document.getElementById('dice1');
+    const dice2El = document.getElementById('dice2');
+    const resultEl = document.getElementById('result');
+    const rollBtn = document.getElementById('rollBtn');
+    
+    dice1El.classList.add('rolling');
+    dice2El.classList.add('rolling');
+    rollBtn.disabled = true;
+    
+    const outcomes = [
+      Math.floor(Math.random() * 6) + 1,
+      Math.floor(Math.random() * 6) + 1
+    ];
+    
+    setTimeout(() => {
+      dice1El.classList.remove('rolling');
+      dice2El.classList.remove('rolling');
+      dice1El.textContent = ['⚀','⚁','⚂','⚃','⚄','⚅'][outcomes[0]-1];
+      dice2El.textContent = ['⚀','⚁','⚂','⚃','⚄','⚅'][outcomes[1]-1];
+      const sum = outcomes[0] + outcomes[1];
+      let win = 0;
+      let message = '';
+      if (sum >= 8) {
+        win = bet * 2;
+        message = `🎉 برد! مجموع: ${sum}\nامتیاز دریافتی: ${win}`;
+      } else if (sum === 7) {
+        win = Math.floor(bet / 2);
+        message = `😐 مساوی! مجموع: 7\nنصف امتیاز برگشت: ${win}`;
+      } else {
+        message = `😞 باخت! مجموع: ${sum}`;
+      }
+      resultEl.style.display = 'block';
+      resultEl.innerHTML = message.replace(/\n/g, '<br>');
+      
+      // Telegram Game Proxy
+      if (window.TelegramGameProxy) {
+        TelegramGameProxy.shareScore(win);
+      } else {
+        setTimeout(() => {
+          if (window.TelegramGameProxy) {
+            TelegramGameProxy.shareScore(win);
+          }
+        }, 500);
+      }
+    }, 1500);
+  }
+</script>
+</body>
+</html>
